@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>動物牧場 - A-Frame</title>
+  <!--
+    【出典・生成AIメモ（READMEにも記載してください）】
+    ・3D空間・動物オブジェクト（牛・豚・鶏）・きれいな水色の空・太陽と雲・外周の柵・牧歌的な丘や森・納屋・草花・360°往復歩行＆クリック反応のコード：自作（AIと相談しながら作成）
+    ・外部3Dモデル（.glb等）や画像・音を追加した場合：サイト名・作者名・ライセンス（CC0 / CC BY等）をここ と README に記載する。
+    ・生成AIを使った場所と工夫：丘のつなぎ目と遠景の調整、動物の可動範囲を柵の内側に収めた配置、草むらの追加、クリック時の跳ね上がり＋スピードアップ、アニメーション競合を防いだ往復歩行、水色の空と太陽・雲の配置に利用。既存作品に似せないオリジナル構成にした。
+    ※学籍番号・本名・顔写真などの個人情報は書かないこと
+  -->
+  <script src="https://aframe.io/releases/1.8.0/aframe.min.js"></script>
+</head>
+<body>
+  <a-scene
+    xr-mode-ui="XRMode: xr"
+    fog="type: linear; color: #8FD8FF; near: 24; far: 72"
+  >
+    <!-- 牧場の環境（VR時は360°見渡せ、ARパススルー時は自動で隠れる） -->
+    <a-entity id="farm-environment" hide-on-enter-ar>
+      <!-- きれいな水色の空 -->
+      <a-sky color="#8FD8FF"></a-sky>
+
+      <!-- ベースとなる牧草地 -->
+      <a-plane
+        position="0 0 0"
+        rotation="-90 0 0"
+        width="180"
+        height="180"
+        color="#74C67A"
+        roughness="0.92"
+      ></a-plane>
+
+      <!-- 太陽（水色の空にくっきり映えるように配置） -->
+      <a-sphere
+        id="sun"
+        position="16 20 -34"
+        radius="4.0"
+        color="#FFF066"
+        material="shader: flat"
+      ></a-sphere>
+
+      <!-- 雲（明るくはっきり見えるように配置し、ゆっくり一定速度で往復） -->
+      <a-entity
+        id="cloud-1"
+        position="-16 14 -24"
+        animation__drift="property: position; from: -16 14 -24; to: 16 14 -24; dur: 65000; easing: linear; loop: true; dir: alternate"
+      >
+        <a-sphere position="-1.6 0 0" radius="1.7" color="#FFFFFF" material="shader: flat"></a-sphere>
+        <a-sphere position="0 0.5 0" radius="2.2" color="#FFFFFF" material="shader: flat"></a-sphere>
+        <a-sphere position="1.6 0 0" radius="1.7" color="#FFFFFF" material="shader: flat"></a-sphere>
+      </a-entity>
+
+      <a-entity
+        id="cloud-2"
+        position="16 16 22"
+        animation__drift="property: position; from: 16 16 22; to: -16 16 22; dur: 72000; easing: linear; loop: true; dir: alternate"
+      >
+        <a-sphere position="-1.5 0 0" radius="1.6" color="#FFFFFF" material="shader: flat"></a-sphere>
+        <a-sphere position="0 0.45 0" radius="2.0" color="#FFFFFF" material="shader: flat"></a-sphere>
+        <a-sphere position="1.5 0 0" radius="1.6" color="#FFFFFF" material="shader: flat"></a-sphere>
+      </a-entity>
+
+      <a-entity
+        id="cloud-3"
+        position="-15 15 18"
+        animation__drift="property: position; from: -15 15 18; to: 15 15 18; dur: 68000; easing: linear; loop: true; dir: alternate"
+      >
+        <a-sphere position="-1.4 0 0" radius="1.5" color="#FFFFFF" material="shader: flat"></a-sphere>
+        <a-sphere position="0 0.4 0" radius="1.9" color="#FFFFFF" material="shader: flat"></a-sphere>
+        <a-sphere position="1.4 0 0" radius="1.5" color="#FFFFFF" material="shader: flat"></a-sphere>
+      </a-entity>
+
+      <!-- 柵の外側の牧歌的な風景（柵±16mの外側・隙間なくつながるなだらかな丘） -->
+      <a-entity id="pastoral-scenery">
+        <!-- 前方（-Z側）の丘（重なりを作って隙間や不自然な地平線を消す） -->
+        <a-sphere position="-22 -2.6 -26" radius="9.5" scale="1.35 0.48 0.9" color="#63B86A" roughness="0.95"></a-sphere>
+        <a-sphere position="-7 -3.0 -27" radius="10.0" scale="1.4 0.44 0.9" color="#5BAE62" roughness="0.95"></a-sphere>
+        <a-sphere position="9 -2.7 -26.5" radius="10.2" scale="1.4 0.46 0.9" color="#63B86A" roughness="0.95"></a-sphere>
+        <a-sphere position="24 -2.9 -25" radius="9.5" scale="1.3 0.45 0.95" color="#5BAE62" roughness="0.95"></a-sphere>
+
+        <!-- 右方（+X側）の丘 -->
+        <a-sphere position="26 -2.8 -10" radius="9.8" scale="0.9 0.45 1.35" color="#5BAE62" roughness="0.95"></a-sphere>
+        <a-sphere position="26.5 -2.6 6" radius="10.0" scale="0.9 0.48 1.4" color="#63B86A" roughness="0.95"></a-sphere>
+        <a-sphere position="25 -2.9 21" radius="9.5" scale="0.95 0.45 1.3" color="#5BAE62" roughness="0.95"></a-sphere>
+
+        <!-- 後方（+Z側）の丘 -->
+        <a-sphere position="11 -2.8 26.5" radius="10.0" scale="1.4 0.46 0.9" color="#5BAE62" roughness="0.95"></a-sphere>
+        <a-sphere position="-6 -2.6 27" radius="10.2" scale="1.4 0.48 0.9" color="#63B86A" roughness="0.95"></a-sphere>
+        <a-sphere position="-22 -2.9 25.5" radius="9.5" scale="1.35 0.45 0.9" color="#5BAE62" roughness="0.95"></a-sphere>
+
+        <!-- 左方（-X側）の丘 -->
+        <a-sphere position="-26.5 -2.7 10" radius="9.8" scale="0.9 0.46 1.35" color="#63B86A" roughness="0.95"></a-sphere>
+        <a-sphere position="-26 -2.9 -6" radius="10.0" scale="0.9 0.45 1.4" color="#5BAE62" roughness="0.95"></a-sphere>
+
+        <!-- 小さな牧場小屋（納屋・赤い屋根） -->
+        <a-entity id="farm-barn" position="-20.5 0 -20.5" rotation="0 28 0">
+          <a-box position="0 1.35 0" width="4.4" height="2.7" depth="3.4" color="#E8D8B9" roughness="0.88"></a-box>
+          <a-cone position="0 3.4 0" rotation="0 45 0" radius-bottom="3.5" radius-top="0.1" height="1.5" color="#C85A48" roughness="0.85"></a-cone>
+          <a-box position="0 0.9 1.72" width="1.15" height="1.8" depth="0.08" color="#8C5828" roughness="0.85"></a-box>
+        </a-entity>
+
+        <!-- 柵の外側の木立・森 -->
+        <a-entity position="-12 0 -18.5">
+          <a-cylinder position="0 1.2 0" radius="0.28" height="2.4" color="#7A4F2B" roughness="0.9"></a-cylinder>
+          <a-sphere position="0 2.9 0" radius="1.45" color="#4EA858" roughness="0.85"></a-sphere>
+          <a-sphere position="0.8 2.5 0.4" radius="1.05" color="#5BB865" roughness="0.85"></a-sphere>
+        </a-entity>
+
+        <a-entity position="13 0 -18.5">
+          <a-cylinder position="0 1.35 0" radius="0.3" height="2.7" color="#7A4F2B" roughness="0.9"></a-cylinder>
+          <a-sphere position="0 3.2 0" radius="1.55" color="#4EA858" roughness="0.85"></a-sphere>
+          <a-sphere position="-0.85 2.7 -0.3" radius="1.1" color="#5BB865" roughness="0.85"></a-sphere>
+        </a-entity>
+
+        <a-entity position="21.5 0 -18.5">
+          <a-cylinder position="0 1.3 0" radius="0.3" height="2.6" color="#7A4F2B" roughness="0.9"></a-cylinder>
+          <a-sphere position="0 3.1 0" radius="1.55" color="#459E4F" roughness="0.85"></a-sphere>
+        </a-entity>
+
+        <a-entity position="21.5 0 18.5">
+          <a-cylinder position="0 1.3 0" radius="0.3" height="2.6" color="#7A4F2B" roughness="0.9"></a-cylinder>
+          <a-sphere position="0 3.1 0" radius="1.55" color="#4EA858" roughness="0.85"></a-sphere>
+        </a-entity>
+
+        <a-entity position="-13 0 18.5">
+          <a-cylinder position="0 1.25 0" radius="0.28" height="2.5" color="#7A4F2B" roughness="0.9"></a-cylinder>
+          <a-sphere position="0 3.0 0" radius="1.5" color="#4EA858" roughness="0.85"></a-sphere>
+        </a-entity>
+
+        <a-entity position="-21.5 0 18.5">
+          <a-cylinder position="0 1.3 0" radius="0.3" height="2.6" color="#7A4F2B" roughness="0.9"></a-cylinder>
+          <a-sphere position="0 3.1 0" radius="1.5" color="#459E4F" roughness="0.85"></a-sphere>
+        </a-entity>
+
+        <!-- 干し草ロールと花畑 -->
+        <a-cylinder position="4.5 0.55 -14.2" rotation="0 0 90" radius="0.55" height="1.1" color="#E5BE5A" roughness="0.85"></a-cylinder>
+        <a-cylinder position="5.6 0.55 -14.0" rotation="12 0 90" radius="0.55" height="1.1" color="#E5BE5A" roughness="0.85"></a-cylinder>
+        <a-cylinder position="-5.2 0.55 14.2" rotation="-10 0 90" radius="0.55" height="1.1" color="#E5BE5A" roughness="0.85"></a-cylinder>
+
+        <a-entity id="wildflowers">
+          <a-sphere position="-6.5 0.14 -17.5" radius="0.14" color="#FFE66D"></a-sphere>
+          <a-sphere position="-5.8 0.14 -18.0" radius="0.14" color="#FF8FA3"></a-sphere>
+          <a-sphere position="-5.1 0.14 -17.4" radius="0.14" color="#FFFDF7"></a-sphere>
+          <a-sphere position="7.2 0.14 -17.8" radius="0.14" color="#FFE66D"></a-sphere>
+          <a-sphere position="8.0 0.14 -17.3" radius="0.14" color="#FF8FA3"></a-sphere>
+          <a-sphere position="6.4 0.14 17.7" radius="0.14" color="#FFE66D"></a-sphere>
+          <a-sphere position="7.1 0.14 18.2" radius="0.14" color="#FFFDF7"></a-sphere>
+          <a-sphere position="-7.4 0.14 17.6" radius="0.14" color="#FF8FA3"></a-sphere>
+        </a-entity>
+      </a-entity>
+
+      <!-- 草むら（地面に自然な緑のアクセントと奥行きを追加） -->
+      <a-entity id="grass-tufts">
+        <!-- 前方エリア周辺 -->
+        <a-entity position="-7.5 0 -12.0">
+          <a-cone position="0 0.18 0" radius-bottom="0.22" radius-top="0.02" height="0.36" color="#48A84E"></a-cone>
+          <a-cone position="0.16 0.14 0.08" rotation="12 0 -14" radius-bottom="0.18" radius-top="0.02" height="0.28" color="#5BB95F"></a-cone>
+          <a-cone position="-0.15 0.13 -0.06" rotation="-10 0 12" radius-bottom="0.16" radius-top="0.02" height="0.26" color="#3E9444"></a-cone>
+        </a-entity>
+        <a-entity position="-2.5 0 -8.5">
+          <a-cone position="0 0.16 0" radius-bottom="0.2" radius-top="0.02" height="0.32" color="#48A84E"></a-cone>
+          <a-cone position="0.14 0.12 -0.05" rotation="-8 0 -12" radius-bottom="0.16" radius-top="0.02" height="0.24" color="#5BB95F"></a-cone>
+        </a-entity>
+        <a-entity position="3.2 0 -11.5">
+          <a-cone position="0 0.18 0" radius-bottom="0.22" radius-top="0.02" height="0.36" color="#48A84E"></a-cone>
+          <a-cone position="-0.15 0.14 0.06" rotation="10 0 12" radius-bottom="0.18" radius-top="0.02" height="0.28" color="#5BB95F"></a-cone>
+        </a-entity>
+        <a-entity position="8.8 0 -8.2">
+          <a-cone position="0 0.16 0" radius-bottom="0.2" radius-top="0.02" height="0.32" color="#5BB95F"></a-cone>
+          <a-cone position="0.14 0.12 0.07" rotation="12 0 -10" radius-bottom="0.15" radius-top="0.02" height="0.24" color="#3E9444"></a-cone>
+        </a-entity>
+
+        <!-- 右方エリア周辺 -->
+        <a-entity position="8.8 0 -3.5">
+          <a-cone position="0 0.17 0" radius-bottom="0.21" radius-top="0.02" height="0.34" color="#48A84E"></a-cone>
+          <a-cone position="-0.14 0.13 0.05" rotation="9 0 12" radius-bottom="0.17" radius-top="0.02" height="0.26" color="#5BB95F"></a-cone>
+        </a-entity>
+        <a-entity position="12.0 0 4.5">
+          <a-cone position="0 0.18 0" radius-bottom="0.22" radius-top="0.02" height="0.36" color="#3E9444"></a-cone>
+          <a-cone position="0.15 0.14 -0.06" rotation="-10 0 -12" radius-bottom="0.18" radius-top="0.02" height="0.28" color="#5BB95F"></a-cone>
+        </a-entity>
+        <a-entity position="5.2 0 9.2">
+          <a-cone position="0 0.16 0" radius-bottom="0.2" radius-top="0.02" height="0.32" color="#48A84E"></a-cone>
+          <a-cone position="0.13 0.12 0.04" rotation="8 0 -10" radius-bottom="0.16" radius-top="0.02" height="0.24" color="#5BB95F"></a-cone>
+        </a-entity>
+
+        <!-- 左方エリア周辺 -->
+        <a-entity position="-8.8 0 -4.2">
+          <a-cone position="0 0.17 0" radius-bottom="0.21" radius-top="0.02" height="0.34" color="#48A84E"></a-cone>
+          <a-cone position="0.14 0.13 -0.05" rotation="-9 0 -12" radius-bottom="0.17" radius-top="0.02" height="0.26" color="#5BB95F"></a-cone>
+        </a-entity>
+        <a-entity position="-12.0 0 3.8">
+          <a-cone position="0 0.18 0" radius-bottom="0.22" radius-top="0.02" height="0.36" color="#3E9444"></a-cone>
+          <a-cone position="-0.15 0.14 0.06" rotation="10 0 12" radius-bottom="0.18" radius-top="0.02" height="0.28" color="#5BB95F"></a-cone>
+        </a-entity>
+        <a-entity position="-4.8 0 9.5">
+          <a-cone position="0 0.16 0" radius-bottom="0.2" radius-top="0.02" height="0.32" color="#48A84E"></a-cone>
+          <a-cone position="-0.13 0.12 0.05" rotation="8 0 10" radius-bottom="0.16" radius-top="0.02" height="0.24" color="#5BB95F"></a-cone>
+        </a-entity>
+
+        <!-- 後方エリア周辺 -->
+        <a-entity position="-8.2 0 12.2">
+          <a-cone position="0 0.18 0" radius-bottom="0.22" radius-top="0.02" height="0.36" color="#48A84E"></a-cone>
+          <a-cone position="0.15 0.14 0.05" rotation="10 0 -12" radius-bottom="0.18" radius-top="0.02" height="0.28" color="#5BB95F"></a-cone>
+        </a-entity>
+        <a-entity position="1.8 0 8.6">
+          <a-cone position="0 0.16 0" radius-bottom="0.2" radius-top="0.02" height="0.32" color="#5BB95F"></a-cone>
+          <a-cone position="-0.14 0.12 -0.04" rotation="-8 0 10" radius-bottom="0.16" radius-top="0.02" height="0.24" color="#3E9444"></a-cone>
+        </a-entity>
+        <a-entity position="9.4 0 12.0">
+          <a-cone position="0 0.18 0" radius-bottom="0.22" radius-top="0.02" height="0.36" color="#48A84E"></a-cone>
+          <a-cone position="-0.15 0.14 -0.05" rotation="-10 0 12" radius-bottom="0.18" radius-top="0.02" height="0.28" color="#5BB95F"></a-cone>
+        </a-entity>
+      </a-entity>
+
+      <!-- 動物たちを360°囲う牧場の柵（±16m付近に配置） -->
+      <a-entity id="pasture-fence">
+        <!-- 前方（z = -16） -->
+        <a-box position="0 0.45 -16" width="32" height="0.14" depth="0.16" color="#A66E38" roughness="0.85"></a-box>
+        <a-box position="0 0.9 -16" width="32" height="0.14" depth="0.16" color="#A66E38" roughness="0.85"></a-box>
+        <a-box position="-16 0.55 -16" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="-8 0.55 -16" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="0 0.55 -16" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="8 0.55 -16" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="16 0.55 -16" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+
+        <!-- 後方（z = 16） -->
+        <a-box position="0 0.45 16" width="32" height="0.14" depth="0.16" color="#A66E38" roughness="0.85"></a-box>
+        <a-box position="0 0.9 16" width="32" height="0.14" depth="0.16" color="#A66E38" roughness="0.85"></a-box>
+        <a-box position="-16 0.55 16" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="-8 0.55 16" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="0 0.55 16" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="8 0.55 16" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="16 0.55 16" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+
+        <!-- 左方（x = -16） -->
+        <a-box position="-16 0.45 0" width="0.16" height="0.14" depth="32" color="#A66E38" roughness="0.85"></a-box>
+        <a-box position="-16 0.9 0" width="0.16" height="0.14" depth="32" color="#A66E38" roughness="0.85"></a-box>
+        <a-box position="-16 0.55 -8" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="-16 0.55 0" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="-16 0.55 8" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+
+        <!-- 右方（x = 16） -->
+        <a-box position="16 0.45 0" width="0.16" height="0.14" depth="32" color="#A66E38" roughness="0.85"></a-box>
+        <a-box position="16 0.9 0" width="0.16" height="0.14" depth="32" color="#A66E38" roughness="0.85"></a-box>
+        <a-box position="16 0.55 -8" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="16 0.55 0" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+        <a-box position="16 0.55 8" width="0.22" height="1.1" depth="0.22" color="#8C5828" roughness="0.85"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <!-- 照明 -->
+    <a-entity light="type: ambient; intensity: 0.78"></a-entity>
+    <a-entity light="type: directional; intensity: 0.85" position="5 9 6"></a-entity>
+
+    <!-- ==================== 前方エリア（-Z側・柵の内側） ==================== -->
+    <a-entity
+      id="cow-front-far"
+      class="clickable animal"
+      data-species="cow"
+      data-axis="x"
+      data-start="-12.5"
+      data-end="12.5"
+      data-fixed="-13.2"
+      data-dur="21000"
+      data-delay="0"
+      data-dir="1"
+      position="-12.5 0 -13.2"
+      rotation="0 90 0"
+    >
+      <a-entity class="body-bob">
+        <a-box position="0 0.88 0" width="1.15" height="0.92" depth="1.85" color="#F5F3EE" roughness="0.75"></a-box>
+        <a-box position="0.58 0.98 0.15" width="0.04" height="0.48" depth="0.65" color="#262626"></a-box>
+        <a-box position="-0.58 0.82 0.25" width="0.04" height="0.42" depth="0.55" color="#262626"></a-box>
+        <a-entity class="head-part">
+          <a-box position="0 1.15 0.92" width="0.62" height="0.58" depth="0.5" color="#F5F3EE"></a-box>
+          <a-box position="0 1.32 1.28" width="0.68" height="0.58" depth="0.58" color="#F5F3EE"></a-box>
+          <a-box position="0 1.22 1.62" width="0.56" height="0.36" depth="0.22" color="#E8B4B8"></a-box>
+          <a-cone position="-0.28 1.66 1.25" radius-bottom="0.06" radius-top="0.01" height="0.22" color="#D8C39E"></a-cone>
+          <a-cone position="0.28 1.66 1.25" radius-bottom="0.06" radius-top="0.01" height="0.22" color="#D8C39E"></a-cone>
+        </a-entity>
+        <a-box position="-0.4 0.22 0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="0.4 0.22 0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="-0.4 0.22 -0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="0.4 0.22 -0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-cylinder position="0 0.85 -1.02" rotation="20 0 0" radius="0.04" height="0.55" color="#333333"></a-cylinder>
+      </a-entity>
+    </a-entity>
+
+    <a-entity
+      id="pig-front-mid"
+      class="clickable animal"
+      data-species="pig"
+      data-axis="x"
+      data-start="-12"
+      data-end="12"
+      data-fixed="-10.2"
+      data-dur="16500"
+      data-delay="1500"
+      data-dir="-1"
+      position="12 0 -10.2"
+      rotation="0 -90 0"
+    >
+      <a-entity class="body-bob">
+        <a-box position="0 0.56 0" width="0.88" height="0.68" depth="1.25" color="#F6A5B8" roughness="0.65"></a-box>
+        <a-entity class="head-part">
+          <a-box position="0 0.66 0.76" width="0.62" height="0.56" depth="0.46" color="#F6A5B8"></a-box>
+          <a-cylinder position="0 0.62 1.04" rotation="90 0 0" radius="0.16" height="0.14" color="#E57A93"></a-cylinder>
+          <a-sphere position="-0.06 0.63 1.11" radius="0.03" color="#7A3E4D"></a-sphere>
+          <a-sphere position="0.06 0.63 1.11" radius="0.03" color="#7A3E4D"></a-sphere>
+          <a-cone position="-0.22 0.98 0.72" rotation="25 0 20" radius-bottom="0.11" height="0.22" color="#E57A93"></a-cone>
+          <a-cone position="0.22 0.98 0.72" rotation="25 0 -20" radius-bottom="0.11" height="0.22" color="#E57A93"></a-cone>
+        </a-entity>
+        <a-cylinder position="0 0.68 -0.72" rotation="35 0 0" radius="0.03" height="0.24" color="#E57A93"></a-cylinder>
+        <a-box position="-0.29 0.12 0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="0.29 0.12 0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="-0.29 0.12 -0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="0.29 0.12 -0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity
+      id="chicken-front-near"
+      class="clickable animal"
+      data-species="chicken"
+      data-axis="x"
+      data-start="-9.5"
+      data-end="9.5"
+      data-fixed="-6.5"
+      data-dur="13500"
+      data-delay="2500"
+      data-dir="1"
+      position="-9.5 0 -6.5"
+      rotation="0 90 0"
+    >
+      <a-entity class="body-bob">
+        <a-sphere position="0 0.36 0" radius="0.34" color="#FFFDF7" roughness="0.7"></a-sphere>
+        <a-entity class="head-part">
+          <a-cylinder position="0 0.58 0.16" rotation="-20 0 0" radius="0.14" height="0.32" color="#FFFDF7"></a-cylinder>
+          <a-sphere position="0 0.76 0.24" radius="0.15" color="#FFFDF7"></a-sphere>
+          <a-box position="0 0.95 0.24" width="0.06" height="0.14" depth="0.22" color="#E63946"></a-box>
+          <a-sphere position="0 0.62 0.36" radius="0.06" color="#E63946"></a-sphere>
+          <a-cone position="0 0.74 0.45" rotation="90 0 0" radius-bottom="0.06" height="0.16" color="#F4A261"></a-cone>
+        </a-entity>
+        <a-cone position="0 0.56 -0.36" rotation="-45 0 0" radius-bottom="0.16" height="0.34" color="#FFFDF7"></a-cone>
+        <a-box position="-0.12 0.09 0" width="0.06" height="0.18" depth="0.06" color="#F4A261"></a-box>
+        <a-box position="0.12 0.09 0" width="0.06" height="0.18" depth="0.06" color="#F4A261"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <!-- ==================== 右方エリア（+X側・柵の内側） ==================== -->
+    <a-entity
+      id="cow-right-far"
+      class="clickable animal"
+      data-species="cow"
+      data-axis="z"
+      data-start="-12.5"
+      data-end="12.5"
+      data-fixed="13.2"
+      data-dur="20500"
+      data-delay="1000"
+      data-dir="1"
+      position="13.2 0 -12.5"
+      rotation="0 0 0"
+    >
+      <a-entity class="body-bob">
+        <a-box position="0 0.88 0" width="1.15" height="0.92" depth="1.85" color="#F5F3EE" roughness="0.75"></a-box>
+        <a-box position="0.58 0.98 0.15" width="0.04" height="0.48" depth="0.65" color="#6E472B"></a-box>
+        <a-box position="-0.58 0.82 0.25" width="0.04" height="0.42" depth="0.55" color="#6E472B"></a-box>
+        <a-entity class="head-part">
+          <a-box position="0 1.15 0.92" width="0.62" height="0.58" depth="0.5" color="#F5F3EE"></a-box>
+          <a-box position="0 1.32 1.28" width="0.68" height="0.58" depth="0.58" color="#F5F3EE"></a-box>
+          <a-box position="0 1.22 1.62" width="0.56" height="0.36" depth="0.22" color="#E8B4B8"></a-box>
+          <a-cone position="-0.28 1.66 1.25" radius-bottom="0.06" radius-top="0.01" height="0.22" color="#D8C39E"></a-cone>
+          <a-cone position="0.28 1.66 1.25" radius-bottom="0.06" radius-top="0.01" height="0.22" color="#D8C39E"></a-cone>
+        </a-entity>
+        <a-box position="-0.4 0.22 0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="0.4 0.22 0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="-0.4 0.22 -0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="0.4 0.22 -0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-cylinder position="0 0.85 -1.02" rotation="20 0 0" radius="0.04" height="0.55" color="#333333"></a-cylinder>
+      </a-entity>
+    </a-entity>
+
+    <a-entity
+      id="pig-right-mid"
+      class="clickable animal"
+      data-species="pig"
+      data-axis="z"
+      data-start="-10.5"
+      data-end="10.5"
+      data-fixed="10.5"
+      data-dur="16500"
+      data-delay="4500"
+      data-dir="-1"
+      position="10.5 0 10.5"
+      rotation="0 180 0"
+    >
+      <a-entity class="body-bob">
+        <a-box position="0 0.56 0" width="0.88" height="0.68" depth="1.25" color="#F6A5B8" roughness="0.65"></a-box>
+        <a-entity class="head-part">
+          <a-box position="0 0.66 0.76" width="0.62" height="0.56" depth="0.46" color="#F6A5B8"></a-box>
+          <a-cylinder position="0 0.62 1.04" rotation="90 0 0" radius="0.16" height="0.14" color="#E57A93"></a-cylinder>
+          <a-sphere position="-0.06 0.63 1.11" radius="0.03" color="#7A3E4D"></a-sphere>
+          <a-sphere position="0.06 0.63 1.11" radius="0.03" color="#7A3E4D"></a-sphere>
+          <a-cone position="-0.22 0.98 0.72" rotation="25 0 20" radius-bottom="0.11" height="0.22" color="#E57A93"></a-cone>
+          <a-cone position="0.22 0.98 0.72" rotation="25 0 -20" radius-bottom="0.11" height="0.22" color="#E57A93"></a-cone>
+        </a-entity>
+        <a-cylinder position="0 0.68 -0.72" rotation="35 0 0" radius="0.03" height="0.24" color="#E57A93"></a-cylinder>
+        <a-box position="-0.29 0.12 0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="0.29 0.12 0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="-0.29 0.12 -0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="0.29 0.12 -0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity
+      id="chicken-right-near"
+      class="clickable animal"
+      data-species="chicken"
+      data-axis="z"
+      data-start="-8"
+      data-end="8"
+      data-fixed="6.8"
+      data-dur="13000"
+      data-delay="2200"
+      data-dir="1"
+      position="6.8 0 -8"
+      rotation="0 0 0"
+    >
+      <a-entity class="body-bob">
+        <a-sphere position="0 0.36 0" radius="0.34" color="#FFFDF7" roughness="0.7"></a-sphere>
+        <a-entity class="head-part">
+          <a-cylinder position="0 0.58 0.16" rotation="-20 0 0" radius="0.14" height="0.32" color="#FFFDF7"></a-cylinder>
+          <a-sphere position="0 0.76 0.24" radius="0.15" color="#FFFDF7"></a-sphere>
+          <a-box position="0 0.95 0.24" width="0.06" height="0.14" depth="0.22" color="#E63946"></a-box>
+          <a-sphere position="0 0.62 0.36" radius="0.06" color="#E63946"></a-sphere>
+          <a-cone position="0 0.74 0.45" rotation="90 0 0" radius-bottom="0.06" height="0.16" color="#F4A261"></a-cone>
+        </a-entity>
+        <a-cone position="0 0.56 -0.36" rotation="-45 0 0" radius-bottom="0.16" height="0.34" color="#FFFDF7"></a-cone>
+        <a-box position="-0.12 0.09 0" width="0.06" height="0.18" depth="0.06" color="#F4A261"></a-box>
+        <a-box position="0.12 0.09 0" width="0.06" height="0.18" depth="0.06" color="#F4A261"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <!-- ==================== 左方エリア（-X側・柵の内側） ==================== -->
+    <a-entity
+      id="cow-left-far"
+      class="clickable animal"
+      data-species="cow"
+      data-axis="z"
+      data-start="-12.5"
+      data-end="12.5"
+      data-fixed="-13.2"
+      data-dur="21000"
+      data-delay="2500"
+      data-dir="-1"
+      position="-13.2 0 12.5"
+      rotation="0 180 0"
+    >
+      <a-entity class="body-bob">
+        <a-box position="0 0.88 0" width="1.15" height="0.92" depth="1.85" color="#F5F3EE" roughness="0.75"></a-box>
+        <a-box position="0.58 0.98 0.15" width="0.04" height="0.48" depth="0.65" color="#262626"></a-box>
+        <a-box position="-0.58 0.82 0.25" width="0.04" height="0.42" depth="0.55" color="#262626"></a-box>
+        <a-entity class="head-part">
+          <a-box position="0 1.15 0.92" width="0.62" height="0.58" depth="0.5" color="#F5F3EE"></a-box>
+          <a-box position="0 1.32 1.28" width="0.68" height="0.58" depth="0.58" color="#F5F3EE"></a-box>
+          <a-box position="0 1.22 1.62" width="0.56" height="0.36" depth="0.22" color="#E8B4B8"></a-box>
+          <a-cone position="-0.28 1.66 1.25" radius-bottom="0.06" radius-top="0.01" height="0.22" color="#D8C39E"></a-cone>
+          <a-cone position="0.28 1.66 1.25" radius-bottom="0.06" radius-top="0.01" height="0.22" color="#D8C39E"></a-cone>
+        </a-entity>
+        <a-box position="-0.4 0.22 0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="0.4 0.22 0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="-0.4 0.22 -0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="0.4 0.22 -0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-cylinder position="0 0.85 -1.02" rotation="20 0 0" radius="0.04" height="0.55" color="#333333"></a-cylinder>
+      </a-entity>
+    </a-entity>
+
+    <a-entity
+      id="pig-left-mid"
+      class="clickable animal"
+      data-species="pig"
+      data-axis="z"
+      data-start="-10.5"
+      data-end="10.5"
+      data-fixed="-10.5"
+      data-dur="16500"
+      data-delay="5200"
+      data-dir="1"
+      position="-10.5 0 -10.5"
+      rotation="0 0 0"
+    >
+      <a-entity class="body-bob">
+        <a-box position="0 0.56 0" width="0.88" height="0.68" depth="1.25" color="#F6A5B8" roughness="0.65"></a-box>
+        <a-entity class="head-part">
+          <a-box position="0 0.66 0.76" width="0.62" height="0.56" depth="0.46" color="#F6A5B8"></a-box>
+          <a-cylinder position="0 0.62 1.04" rotation="90 0 0" radius="0.16" height="0.14" color="#E57A93"></a-cylinder>
+          <a-sphere position="-0.06 0.63 1.11" radius="0.03" color="#7A3E4D"></a-sphere>
+          <a-sphere position="0.06 0.63 1.11" radius="0.03" color="#7A3E4D"></a-sphere>
+          <a-cone position="-0.22 0.98 0.72" rotation="25 0 20" radius-bottom="0.11" height="0.22" color="#E57A93"></a-cone>
+          <a-cone position="0.22 0.98 0.72" rotation="25 0 -20" radius-bottom="0.11" height="0.22" color="#E57A93"></a-cone>
+        </a-entity>
+        <a-cylinder position="0 0.68 -0.72" rotation="35 0 0" radius="0.03" height="0.24" color="#E57A93"></a-cylinder>
+        <a-box position="-0.29 0.12 0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="0.29 0.12 0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="-0.29 0.12 -0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="0.29 0.12 -0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity
+      id="chicken-left-near"
+      class="clickable animal"
+      data-species="chicken"
+      data-axis="z"
+      data-start="-7.5"
+      data-end="7.5"
+      data-fixed="-6.8"
+      data-dur="12500"
+      data-delay="800"
+      data-dir="-1"
+      position="-6.8 0 7.5"
+      rotation="0 180 0"
+    >
+      <a-entity class="body-bob">
+        <a-sphere position="0 0.36 0" radius="0.34" color="#FFFDF7" roughness="0.7"></a-sphere>
+        <a-entity class="head-part">
+          <a-cylinder position="0 0.58 0.16" rotation="-20 0 0" radius="0.14" height="0.32" color="#FFFDF7"></a-cylinder>
+          <a-sphere position="0 0.76 0.24" radius="0.15" color="#FFFDF7"></a-sphere>
+          <a-box position="0 0.95 0.24" width="0.06" height="0.14" depth="0.22" color="#E63946"></a-box>
+          <a-sphere position="0 0.62 0.36" radius="0.06" color="#E63946"></a-sphere>
+          <a-cone position="0 0.74 0.45" rotation="90 0 0" radius-bottom="0.06" height="0.16" color="#F4A261"></a-cone>
+        </a-entity>
+        <a-cone position="0 0.56 -0.36" rotation="-45 0 0" radius-bottom="0.16" height="0.34" color="#FFFDF7"></a-cone>
+        <a-box position="-0.12 0.09 0" width="0.06" height="0.18" depth="0.06" color="#F4A261"></a-box>
+        <a-box position="0.12 0.09 0" width="0.06" height="0.18" depth="0.06" color="#F4A261"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <!-- ==================== 後方エリア（+Z側・柵の内側） ==================== -->
+    <a-entity
+      id="cow-back-far"
+      class="clickable animal"
+      data-species="cow"
+      data-axis="x"
+      data-start="-12.5"
+      data-end="12.5"
+      data-fixed="13.2"
+      data-dur="21000"
+      data-delay="3500"
+      data-dir="-1"
+      position="12.5 0 13.2"
+      rotation="0 -90 0"
+    >
+      <a-entity class="body-bob">
+        <a-box position="0 0.88 0" width="1.15" height="0.92" depth="1.85" color="#F5F3EE" roughness="0.75"></a-box>
+        <a-box position="0.58 0.98 0.15" width="0.04" height="0.48" depth="0.65" color="#6E472B"></a-box>
+        <a-box position="-0.58 0.82 0.25" width="0.04" height="0.42" depth="0.55" color="#6E472B"></a-box>
+        <a-entity class="head-part">
+          <a-box position="0 1.15 0.92" width="0.62" height="0.58" depth="0.5" color="#F5F3EE"></a-box>
+          <a-box position="0 1.32 1.28" width="0.68" height="0.58" depth="0.58" color="#F5F3EE"></a-box>
+          <a-box position="0 1.22 1.62" width="0.56" height="0.36" depth="0.22" color="#E8B4B8"></a-box>
+          <a-cone position="-0.28 1.66 1.25" radius-bottom="0.06" radius-top="0.01" height="0.22" color="#D8C39E"></a-cone>
+          <a-cone position="0.28 1.66 1.25" radius-bottom="0.06" radius-top="0.01" height="0.22" color="#D8C39E"></a-cone>
+        </a-entity>
+        <a-box position="-0.4 0.22 0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="0.4 0.22 0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="-0.4 0.22 -0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-box position="0.4 0.22 -0.68" width="0.23" height="0.44" depth="0.23" color="#333333"></a-box>
+        <a-cylinder position="0 0.85 -1.02" rotation="20 0 0" radius="0.04" height="0.55" color="#333333"></a-cylinder>
+      </a-entity>
+    </a-entity>
+
+    <a-entity
+      id="pig-back-mid"
+      class="clickable animal"
+      data-species="pig"
+      data-axis="x"
+      data-start="-12.5"
+      data-end="12.5"
+      data-fixed="10.5"
+      data-dur="16500"
+      data-delay="6200"
+      data-dir="1"
+      position="-12.5 0 10.5"
+      rotation="0 90 0"
+    >
+      <a-entity class="body-bob">
+        <a-box position="0 0.56 0" width="0.88" height="0.68" depth="1.25" color="#F6A5B8" roughness="0.65"></a-box>
+        <a-entity class="head-part">
+          <a-box position="0 0.66 0.76" width="0.62" height="0.56" depth="0.46" color="#F6A5B8"></a-box>
+          <a-cylinder position="0 0.62 1.04" rotation="90 0 0" radius="0.16" height="0.14" color="#E57A93"></a-cylinder>
+          <a-sphere position="-0.06 0.63 1.11" radius="0.03" color="#7A3E4D"></a-sphere>
+          <a-sphere position="0.06 0.63 1.11" radius="0.03" color="#7A3E4D"></a-sphere>
+          <a-cone position="-0.22 0.98 0.72" rotation="25 0 20" radius-bottom="0.11" height="0.22" color="#E57A93"></a-cone>
+          <a-cone position="0.22 0.98 0.72" rotation="25 0 -20" radius-bottom="0.11" height="0.22" color="#E57A93"></a-cone>
+        </a-entity>
+        <a-cylinder position="0 0.68 -0.72" rotation="35 0 0" radius="0.03" height="0.24" color="#E57A93"></a-cylinder>
+        <a-box position="-0.29 0.12 0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="0.29 0.12 0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="-0.29 0.12 -0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+        <a-box position="0.29 0.12 -0.42" width="0.18" height="0.24" depth="0.18" color="#E57A93"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <a-entity
+      id="chicken-back-near"
+      class="clickable animal"
+      data-species="chicken"
+      data-axis="x"
+      data-start="-9.5"
+      data-end="9.5"
+      data-fixed="6.5"
+      data-dur="13000"
+      data-delay="1900"
+      data-dir="-1"
+      position="9.5 0 6.5"
+      rotation="0 -90 0"
+    >
+      <a-entity class="body-bob">
+        <a-sphere position="0 0.36 0" radius="0.34" color="#FFFDF7" roughness="0.7"></a-sphere>
+        <a-entity class="head-part">
+          <a-cylinder position="0 0.58 0.16" rotation="-20 0 0" radius="0.14" height="0.32" color="#FFFDF7"></a-cylinder>
+          <a-sphere position="0 0.76 0.24" radius="0.15" color="#FFFDF7"></a-sphere>
+          <a-box position="0 0.95 0.24" width="0.06" height="0.14" depth="0.22" color="#E63946"></a-box>
+          <a-sphere position="0 0.62 0.36" radius="0.06" color="#E63946"></a-sphere>
+          <a-cone position="0 0.74 0.45" rotation="90 0 0" radius-bottom="0.06" height="0.16" color="#F4A261"></a-cone>
+        </a-entity>
+        <a-cone position="0 0.56 -0.36" rotation="-45 0 0" radius-bottom="0.16" height="0.34" color="#FFFDF7"></a-cone>
+        <a-box position="-0.12 0.09 0" width="0.06" height="0.18" depth="0.06" color="#F4A261"></a-box>
+        <a-box position="0.12 0.09 0" width="0.06" height="0.18" depth="0.06" color="#F4A261"></a-box>
+      </a-entity>
+    </a-entity>
+
+    <!-- タイトル看板（テキスト／UI） -->
+    <a-entity id="title-sign" position="0 0 -5.5">
+      <a-box position="-1.1 0.75 -0.12" width="0.14" height="1.5" depth="0.14" color="#8C5828"></a-box>
+      <a-box position="1.1 0.75 -0.12" width="0.14" height="1.5" depth="0.14" color="#8C5828"></a-box>
+      <a-plane id="sign-board" position="0 1.85 0" width="3.4" height="1.7"></a-plane>
+    </a-entity>
+
+    <!-- カメラと操作系（PC/スマホのクリック・タップ ＋ Meta Questのレーザー） -->
+    <a-entity id="rig" position="0 1.6 0">
+      <a-entity camera look-controls wasd-controls>
+        <a-entity
+          cursor="rayOrigin: mouse; fuse: false"
+          raycaster="objects: .clickable; far: 60"
+        ></a-entity>
+      </a-entity>
+      <a-entity laser-controls="hand: left" raycaster="objects: .clickable; far: 45"></a-entity>
+      <a-entity laser-controls="hand: right" raycaster="objects: .clickable; far: 45"></a-entity>
+    </a-entity>
+  </a-scene>
+
+  <script>
+    // タイトル看板に日本語テキストを描く（Canvasテクスチャ）
+    (function drawSign() {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1024;
+      canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+
+      // 板の背景
+      ctx.fillStyle = '#FFF8E7';
+      ctx.fillRect(0, 0, 1024, 512);
+      ctx.strokeStyle = '#8C5828';
+      ctx.lineWidth = 24;
+      ctx.strokeRect(12, 12, 1000, 488);
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#4A3220';
+
+      // タイトル
+      ctx.font = 'bold 110px sans-serif';
+      ctx.fillText('動物牧場', 512, 150);
+
+      // 操作ガイド
+      ctx.font = '52px sans-serif';
+      ctx.fillText('ドラッグ：見回す　WASD：移動', 512, 270);
+      ctx.fillText('動物をクリック：跳ねて加速！', 512, 360);
+      ctx.font = '44px sans-serif';
+      ctx.fillStyle = '#7A5A3A';
+      ctx.fillText('牛・豚・鶏が360°を歩き回っています', 512, 450);
+
+      const board = document.querySelector('#sign-board');
+      const applyTexture = function () {
+        const mesh = board.getObject3D('mesh');
+        if (!mesh) return;
+        const texture = new THREE.CanvasTexture(canvas);
+        texture.colorSpace = THREE.SRGBColorSpace;
+        mesh.material = new THREE.MeshBasicMaterial({ map: texture });
+      };
+      if (board.hasLoaded) applyTexture();
+      else board.addEventListener('loaded', applyTexture);
+    })();
+
+    const speciesConfig = {
+      cow: {
+        bobAmp: 0.025,
+        bobSpeed: 0.006,
+        headPitch: 4,
+        headSpeed: 0.004,
+        turnPause: 700,
+        excitedMult: 1.35,
+        jumpHeight: 0.45,
+        jumpDur: 240
+      },
+      pig: {
+        bobAmp: 0.035,
+        bobSpeed: 0.009,
+        headPitch: 7,
+        headSpeed: 0.007,
+        turnPause: 500,
+        excitedMult: 1.45,
+        jumpHeight: 0.65,
+        jumpDur: 200
+      },
+      chicken: {
+        bobAmp: 0.045,
+        bobSpeed: 0.013,
+        headPitch: 10,
+        headSpeed: 0.011,
+        turnPause: 400,
+        excitedMult: 1.55,
+        jumpHeight: 0.85,
+        jumpDur: 170
+      }
+    };
+
+    const animalStates = [];
+
+    document.querySelectorAll('.animal').forEach(function (animal, idx) {
+      const species = animal.dataset.species || 'cow';
+      const cfg = speciesConfig[species] || speciesConfig.cow;
+      const axis = animal.dataset.axis; // 'x' または 'z'
+      const start = parseFloat(animal.dataset.start);
+      const end = parseFloat(animal.dataset.end);
+      const fixed = parseFloat(animal.dataset.fixed);
+      const dur = parseFloat(animal.dataset.dur);
+      const delay = parseFloat(animal.dataset.delay || '0');
+      let dir = parseInt(animal.dataset.dir || '1', 10);
+
+      const dist = Math.abs(end - start) || 1;
+      const baseSpeed = dist / dur; // units per ms
+
+      const bodyBob = animal.querySelector('.body-bob');
+      const headPart = animal.querySelector('.head-part');
+
+      let currentVal = dir > 0 ? start : end;
+      let elapsed = 0;
+      let turnTimer = 0;
+      let excitedUntil = 0;
+      let jumpStartTime = 0;
+      let isJumping = false;
+
+      function updateFacing() {
+        if (axis === 'x') {
+          animal.setAttribute('rotation', dir > 0 ? '0 90 0' : '0 -90 0');
+        } else {
+          animal.setAttribute('rotation', dir > 0 ? '0 0 0' : '0 180 0');
+        }
+      }
+
+      function applyPosition() {
+        if (axis === 'x') {
+          animal.setAttribute('position', `${currentVal} 0 ${fixed}`);
+        } else {
+          animal.setAttribute('position', `${fixed} 0 ${currentVal}`);
+        }
+      }
+
+      let lastTriggerTime = 0;
+      function triggerJump() {
+        const now = performance.now();
+        if (now - lastTriggerTime < 300) return;
+        lastTriggerTime = now;
+        excitedUntil = now + 5000;
+        jumpStartTime = now;
+        isJumping = true;
+      }
+
+      const onAnimalClick = function (evt) {
+        if (evt) evt.stopPropagation();
+        triggerJump();
+      };
+      animal.addEventListener('click', onAnimalClick);
+      animal.querySelectorAll('*').forEach(function (part) {
+        part.addEventListener('click', onAnimalClick);
+      });
+
+      updateFacing();
+      applyPosition();
+
+      animalStates.push({
+        el: animal,
+        bodyBob: bodyBob,
+        headPart: headPart,
+        cfg: cfg,
+        axis: axis,
+        start: start,
+        end: end,
+        delay: delay,
+        baseSpeed: baseSpeed,
+        getDir: function () { return dir; },
+        setDir: function (nextDir) { dir = nextDir; updateFacing(); },
+        getCurrentVal: function () { return currentVal; },
+        setCurrentVal: function (v) { currentVal = v; applyPosition(); },
+        getElapsed: function () { return elapsed; },
+        addElapsed: function (dt) { elapsed += dt; },
+        getTurnTimer: function () { return turnTimer; },
+        setTurnTimer: function (t) { turnTimer = t; },
+        getExcitedUntil: function () { return excitedUntil; },
+        isJumping: function () { return isJumping; },
+        setJumping: function (val) { isJumping = val; },
+        getJumpStartTime: function () { return jumpStartTime; },
+        phase: idx * 1.1
+      });
+    });
+
+
+    // PC/スマホ用クリック判定（見回しドラッグと区別して、押した場所の動物を判定）
+    (function setupAnimalPointerClick() {
+      const scene = document.querySelector('a-scene');
+      let downX = 0;
+      let downY = 0;
+      let downTime = 0;
+
+      window.addEventListener('pointerdown', function (e) {
+        downX = e.clientX;
+        downY = e.clientY;
+        downTime = performance.now();
+      });
+
+      window.addEventListener('pointerup', function (e) {
+        if (Math.hypot(e.clientX - downX, e.clientY - downY) > 6) return;
+        if (performance.now() - downTime > 500) return;
+        if (!scene || !scene.camera) return;
+
+        const ndc = new THREE.Vector2(
+          (e.clientX / window.innerWidth) * 2 - 1,
+          -(e.clientY / window.innerHeight) * 2 + 1
+        );
+        const raycaster = new THREE.Raycaster();
+        raycaster.setFromCamera(ndc, scene.camera);
+        const hits = raycaster.intersectObjects(scene.object3D.children, true);
+        if (!hits.length) return;
+
+        let obj = hits[0].object;
+        while (obj) {
+          if (obj.el && obj.el.classList && obj.el.classList.contains('animal')) {
+            obj.el.dispatchEvent(new CustomEvent('click'));
+            return;
+          }
+          obj = obj.parent;
+        }
+      });
+    })();
+
+    AFRAME.registerComponent('farm-animator', {
+      tick: function (time, timeDelta) {
+        const dt = Math.min(timeDelta || 16, 50);
+        const now = performance.now();
+
+        animalStates.forEach(function (st) {
+          st.addElapsed(dt);
+
+          let jumpY = 0;
+          let jumpScale = 1;
+          if (st.isJumping()) {
+            const p = (now - st.getJumpStartTime()) / (st.cfg.jumpDur * 2);
+            if (p >= 1) {
+              st.setJumping(false);
+            } else {
+              const arc = Math.sin(p * Math.PI);
+              jumpY = st.cfg.jumpHeight * arc;
+              jumpScale = 1 + 0.16 * arc;
+            }
+          }
+
+          const walkBob = st.isJumping()
+            ? 0
+            : Math.abs(Math.sin(now * st.cfg.bobSpeed + st.phase)) * st.cfg.bobAmp;
+
+          if (st.bodyBob) {
+            st.bodyBob.setAttribute('position', `0 ${(walkBob + jumpY).toFixed(4)} 0`);
+            st.bodyBob.setAttribute('scale', `${jumpScale.toFixed(4)} ${jumpScale.toFixed(4)} ${jumpScale.toFixed(4)}`);
+          }
+
+          if (st.headPart) {
+            const pitch = Math.sin(now * st.cfg.headSpeed + st.phase) * st.cfg.headPitch;
+            st.headPart.setAttribute('rotation', `${pitch.toFixed(2)} 0 0`);
+          }
+
+          if (st.getElapsed() < st.delay) return;
+
+          if (st.getTurnTimer() > 0) {
+            st.setTurnTimer(st.getTurnTimer() - dt);
+            return;
+          }
+
+          const speedMult = now < st.getExcitedUntil() ? st.cfg.excitedMult : 1;
+          const step = st.baseSpeed * speedMult * dt * st.getDir();
+          let nextVal = st.getCurrentVal() + step;
+
+          if (st.getDir() > 0 && nextVal >= st.end) {
+            nextVal = st.end;
+            st.setCurrentVal(nextVal);
+            st.setDir(-1);
+            st.setTurnTimer(st.cfg.turnPause);
+            return;
+          }
+
+          if (st.getDir() < 0 && nextVal <= st.start) {
+            nextVal = st.start;
+            st.setCurrentVal(nextVal);
+            st.setDir(1);
+            st.setTurnTimer(st.cfg.turnPause);
+            return;
+          }
+
+          st.setCurrentVal(nextVal);
+        });
+      }
+    });
+
+    const sceneEl = document.querySelector('a-scene');
+    if (sceneEl) {
+      sceneEl.setAttribute('farm-animator', '');
+    }
+  </script>
+</body>
+</html>
