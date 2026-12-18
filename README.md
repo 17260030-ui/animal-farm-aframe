@@ -2,8 +2,8 @@
 
 A-Frameで作った、小さなWeb3Dの牧場ワールドです。柵の中で牛・豚・鶏が歩き回り、360°見渡すことができます。
 
-- 公開URL：（GitHub Pages公開後に記入）
-- リポジトリURL：（公開後に記入）
+- 公開URL：https://17260030-ui.github.io/animal-farm-aframe/
+- リポジトリURL：https://github.com/17260030-ui/animal-farm-aframe
 
 ## 操作方法
 
